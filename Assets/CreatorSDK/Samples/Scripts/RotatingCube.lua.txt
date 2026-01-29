@@ -1,0 +1,19 @@
+-- Rotating Cube Script
+-- This cube rotates continuously around the Y axis
+
+local rotationSpeed = 45  -- degrees per second
+
+function OnStart()
+    self.Log("Rotating cube started!")
+end
+
+function OnUpdate()
+    -- Rotate around Y axis
+    self.Rotate(0, rotationSpeed * deltaTime(), 0)
+end
+
+function OnInteract(playerId)
+    -- Reverse rotation direction when clicked
+    rotationSpeed = -rotationSpeed
+    self.Log("Rotation reversed! New speed: " .. rotationSpeed)
+end

@@ -1,0 +1,48 @@
+-- Sample: Interactive Button
+-- This object changes color and triggers an action when clicked
+
+local isPressed = false
+local defaultColor = {r = 0.5, g = 0.5, b = 0.5, a = 1}
+local pressedColor = {r = 0, g = 0.8, b = 0.2, a = 1}
+local hoverColor = {r = 0.7, g = 0.7, b = 0.7, a = 1}
+
+function OnStart()
+    self:SetColor(defaultColor.r, defaultColor.g, defaultColor.b, defaultColor.a)
+    self:Log("Interactive button initialized")
+end
+
+function OnInteract(userId)
+    isPressed = not isPressed
+    
+    if isPressed then
+        self:SetColor(pressedColor.r, pressedColor.g, pressedColor.b, pressedColor.a)
+        self:Log("Button pressed by user: " .. userId)
+        OnButtonPressed()
+    else
+        self:SetColor(defaultColor.r, defaultColor.g, defaultColor.b, defaultColor.a)
+        self:Log("Button released by user: " .. userId)
+        OnButtonReleased()
+    end
+end
+
+function OnButtonPressed()
+    -- Add your custom press logic here
+    -- Examples:
+    -- - Open a door
+    -- - Start a machine
+    -- - Trigger an animation
+    -- - Play a sound
+end
+
+function OnButtonReleased()
+    -- Add your custom release logic here
+end
+
+function OnPropertyChanged(name, value)
+    if name == "buttonColor" then
+        defaultColor = value
+        if not isPressed then
+            self:SetColor(value.r, value.g, value.b, value.a)
+        end
+    end
+end

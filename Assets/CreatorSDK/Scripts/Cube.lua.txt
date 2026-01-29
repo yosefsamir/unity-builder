@@ -1,0 +1,24 @@
+-- Rotating Object: Cube
+-- Continuously rotates around an axis
+
+local rotationSpeed = 180  -- degrees per second
+local axisX = 0
+local axisY = 1  -- Rotate around Y axis
+local axisZ = 0
+local isRotating = true
+
+function OnStart()
+    self.Log("Cube starting rotation")
+end
+
+function OnUpdate()
+    if isRotating then
+        local dt = deltaTime()
+        self.Rotate(
+            axisX * rotationSpeed * dt,
+            axisY * rotationSpeed * dt,
+            axisZ * rotationSpeed * dt
+        )
+    end
+end
+

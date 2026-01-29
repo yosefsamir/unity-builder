@@ -1,0 +1,130 @@
+-- Sample: Collectible Item
+-- An item that can be collected by players
+
+local isCollected = false
+local respawnTime = 5  -- seconds
+local respawnTimer = 0
+local collectEffect = true
+local spinSpeed = 90  -- degrees per second
+local bobSpeed = 2
+local bobHeight = 0.2
+local basePosition = {x = 0, y = 0, z = 0}
+local time = 0
+
+-- Collection stats
+local timesCollected = 0
+
+function OnStart()
+    local pos = self:GetPosition()
+    basePosition = {x = pos.x, y = pos.y, z = pos.z}
+    
+    self:Log("Collectible item ready")
+end
+
+function OnUpdate(deltaTime)
+    time = time + deltaTime
+    
+    if isCollected then
+        -- Handle respawn
+        respawnTimer = respawnTimer - deltaTime
+        
+        if respawnTimer <= 0 then
+            Respawn()
+        end
+    else
+        -- Animate the collectible
+        AnimateIdle(deltaTime)
+    end
+end
+
+function AnimateIdle(deltaTime)
+    -- Spin
+    self:Rotate(0, spinSpeed * deltaTime, 0)
+    
+    -- Bob up and down
+    local newY = basePosition.y + math.sin(time * bobSpeed) * bobHeight
+    self:SetPosition(basePosition.x, newY, basePosition.z)
+end
+
+function OnTriggerEnter(other)
+    if not isCollected and IsPlayer(other) then
+        Collect(other)
+    end
+end
+
+function OnInteract(userId)
+    if not isCollected then
+        -- Manual collection
+        Collect({name = userId})
+    end
+end
+
+function IsPlayer(obj)
+    -- Customize based on your game
+    return true
+end
+
+function Collect(collector)
+    isCollected = true
+    timesCollected = timesCollected + 1
+    
+    self:Log("Collected by: " .. collector.name .. " (Total: " .. timesCollected .. ")")
+    
+    -- Hide the item
+    self:SetScale(0, 0, 0)
+    
+    -- Collection effect
+    if collectEffect then
+        PlayCollectEffect()
+    end
+    
+    -- Start respawn timer
+    if respawnTime > 0 then
+        respawnTimer = respawnTime
+    end
+    
+    -- Trigger callback
+    OnCollected(collector)
+end
+
+function Respawn()
+    isCollected = false
+    respawnTimer = 0
+    
+    -- Show the item
+    self:SetScale(1, 1, 1)
+    self:SetPosition(basePosition.x, basePosition.y, basePosition.z)
+    
+    self:Log("Collectible respawned")
+    
+    OnRespawned()
+end
+
+function PlayCollectEffect()
+    -- Visual feedback - flash golden
+    self:SetColor(1, 0.84, 0, 1)
+end
+
+function OnCollected(collector)
+    -- Override this for custom collection behavior
+    -- Examples: Add points, give power-up, unlock door
+end
+
+function OnRespawned()
+    -- Override this for custom respawn behavior
+    self:SetColor(1, 1, 1, 1)  -- Reset color
+end
+
+function GetCollectionCount()
+    return timesCollected
+end
+
+function OnPropertyChanged(name, value)
+    if name == "respawnTime" then
+        respawnTime = value
+    elseif name == "spinSpeed" then
+        spinSpeed = value
+    elseif name == "bobHeight" then
+        bobHeight = value
+    end
+end

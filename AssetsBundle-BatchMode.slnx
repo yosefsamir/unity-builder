@@ -1,0 +1,6 @@
+﻿<Solution>
+  <Project Path="CreatorSDK.Editor.csproj" />
+  <Project Path="Assembly-CSharp-Editor.csproj" />
+  <Project Path="CreatorSDK.Runtime.csproj" />
+  <Project Path="Assembly-CSharp.csproj" />
+</Solution>

@@ -1,0 +1,63 @@
+-- Server Lifter Script
+-- Makes the object move between start and end points like an elevator
+
+-- Configuration variables
+local startY = 0.6    -- Starting Y position
+local endY = 3.0      -- Ending Y position
+local speed = 0.8     -- Speed of movement (units per second)
+
+-- Internal variables
+local startPosition = nil
+local endPosition = nil
+local currentTarget = nil
+local movingToEnd = true
+
+function OnStart()
+    -- Get the initial position when the script starts
+    local initialPos = self:GetPosition()
+    
+    -- Set up start and end positions
+    startPosition = {x = initialPos.x, y = startY, z = initialPos.z}
+    endPosition = {x = initialPos.x, y = endY, z = initialPos.z}
+    currentTarget = endPosition
+    
+    print("Server lifter initialized. Start Y: " .. startY .. ", End Y: " .. endY)
+end
+
+function OnUpdate()
+    if startPosition == nil or endPosition == nil then
+        return
+    end
+    
+    -- Get current position
+    local currentPos = self:GetPosition()
+    
+    -- Calculate direction to target
+    local directionY = 0
+    if movingToEnd then
+        directionY = endPosition.y - currentPos.y
+    else
+        directionY = startPosition.y - currentPos.y
+    end
+    
+    -- Check if we've reached the target
+    local distanceToTarget = mathf.abs(directionY)
+    if distanceToTarget < 0.01 then
+        -- Switch direction
+        movingToEnd = not movingToEnd
+        currentTarget = movingToEnd and endPosition or startPosition
+        return
+    end
+    
+    -- Move towards target
+    local moveAmount = speed * deltaTime()
+    if moveAmount > distanceToTarget then
+        moveAmount = distanceToTarget
+    end
+    
+    -- Calculate new position
+    local newY = currentPos.y + (directionY > 0 and moveAmount or -moveAmount)
+    
+    -- Set the new position
+    self:SetPosition(currentPos.x, newY, currentPos.z)
+end

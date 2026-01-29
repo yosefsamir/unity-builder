@@ -1,0 +1,90 @@
+-- Sample: Proximity Trigger
+-- Detects when players enter/exit an area and triggers effects
+
+local playersInZone = {}
+local maxPlayers = 10
+local triggerColor = {r = 0, g = 1, b = 0, a = 0.3}
+local activeColor = {r = 1, g = 0.5, b = 0, a = 0.5}
+local fullColor = {r = 1, g = 0, b = 0, a = 0.5}
+
+function OnStart()
+    self:SetColor(triggerColor.r, triggerColor.g, triggerColor.b, triggerColor.a)
+    self:Log("Proximity trigger zone active")
+end
+
+function OnTriggerEnter(other)
+    -- Check if it's a player (you can customize this check)
+    if IsPlayer(other) then
+        if #playersInZone < maxPlayers then
+            table.insert(playersInZone, other.name)
+            self:Log("Player entered zone: " .. other.name .. " (Total: " .. #playersInZone .. ")")
+            
+            UpdateZoneColor()
+            OnPlayerEntered(other)
+        else
+            self:Log("Zone is full! Cannot accept: " .. other.name)
+        end
+    end
+end
+
+function OnTriggerExit(other)
+    if IsPlayer(other) then
+        -- Remove player from list
+        for i, name in ipairs(playersInZone) do
+            if name == other.name then
+                table.remove(playersInZone, i)
+                break
+            end
+        end
+        
+        self:Log("Player exited zone: " .. other.name .. " (Remaining: " .. #playersInZone .. ")")
+        
+        UpdateZoneColor()
+        OnPlayerExited(other)
+    end
+end
+
+function IsPlayer(obj)
+    -- Customize this to detect players in your game
+    -- For now, we accept any object with "Player" in the name
+    return obj.name:find("Player") ~= nil or true -- Accept all for testing
+end
+
+function UpdateZoneColor()
+    local count = #playersInZone
+    
+    if count == 0 then
+        self:SetColor(triggerColor.r, triggerColor.g, triggerColor.b, triggerColor.a)
+    elseif count >= maxPlayers then
+        self:SetColor(fullColor.r, fullColor.g, fullColor.b, fullColor.a)
+    else
+        -- Interpolate between trigger and active color
+        local t = count / maxPlayers
+        self:SetColor(
+            triggerColor.r + (activeColor.r - triggerColor.r) * t,
+            triggerColor.g + (activeColor.g - triggerColor.g) * t,
+            triggerColor.b + (activeColor.b - triggerColor.b) * t,
+            triggerColor.a + (activeColor.a - triggerColor.a) * t
+        )
+    end
+end
+
+function OnPlayerEntered(player)
+    -- Custom logic when player enters
+    -- Example: Start a timer, give points, open door, etc.
+end
+
+function OnPlayerExited(player)
+    -- Custom logic when player exits
+    -- Example: Stop timer, close door, etc.
+end
+
+function GetPlayerCount()
+    return #playersInZone
+end
+
+function OnPropertyChanged(name, value)
+    if name == "maxPlayers" then
+        maxPlayers = value
+    end
+end

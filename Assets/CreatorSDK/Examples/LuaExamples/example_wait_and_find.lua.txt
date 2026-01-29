@@ -1,0 +1,27 @@
+
+function OnStart()
+    self.Log("Scenario Started!")
+    
+    StartCoroutine(WelcomeSequence)
+end
+
+function WelcomeSequence()
+    -- Wait 2 seconds then change color to red
+    self.Log("Waiting 2 seconds...")
+    coroutine.yield(wait(5))
+    self.SetColor(1, 0, 0, 1) -- Red
+    
+    -- Wait 2 more seconds then change to green
+    coroutine.yield(wait(2))
+    self.SetColor(0, 1, 0, 1) -- Green
+    
+    -- Wait 2 more seconds then change to blue
+    coroutine.yield(wait(2))
+    self.SetColor(0, 0, 1, 1) -- Blue
+    
+    self.Log("Sequence complete!")
+end
+
+function OnUpdate()
+    self.Rotate(0, 1, 0)
+end

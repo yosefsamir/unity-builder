@@ -1,0 +1,53 @@
+-- Sample: Spinning Display
+-- Rotates an object to showcase it from all angles
+
+local rotationSpeed = 30  -- degrees per second
+local isSpinning = true
+local spinAxis = {x = 0, y = 1, z = 0}  -- Y-axis rotation
+local hoverHeight = 0.5
+local bobSpeed = 2
+local bobAmount = 0.1
+local baseY = 0
+local time = 0
+
+function OnStart()
+    local pos = self:GetPosition()
+    baseY = pos.y
+    self:Log("Spinning display activated")
+end
+
+function OnUpdate(deltaTime)
+    time = time + deltaTime
+    
+    if isSpinning then
+        -- Rotate
+        self:Rotate(
+            spinAxis.x * rotationSpeed * deltaTime,
+            spinAxis.y * rotationSpeed * deltaTime,
+            spinAxis.z * rotationSpeed * deltaTime
+        )
+        
+        -- Bob up and down
+        local pos = self:GetPosition()
+        local newY = baseY + hoverHeight + math.sin(time * bobSpeed) * bobAmount
+        self:SetPosition(pos.x, newY, pos.z)
+    end
+end
+
+function OnInteract(userId)
+    isSpinning = not isSpinning
+    
+    if isSpinning then
+        self:Log("Display spinning resumed")
+    else
+        self:Log("Display spinning paused")
+    end
+end
+
+function OnPropertyChanged(name, value)
+    if name == "rotationSpeed" then
+        rotationSpeed = value
+    elseif name == "bobAmount" then
+        bobAmount = value
+    end
+end

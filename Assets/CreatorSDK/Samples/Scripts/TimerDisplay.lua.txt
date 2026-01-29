@@ -1,0 +1,154 @@
+-- Sample: Timer Display
+-- A countdown or countup timer with visual feedback
+
+local currentTime = 0
+local targetTime = 60  -- seconds
+local isCountdown = true
+local isRunning = false
+local isPaused = false
+
+-- Callbacks
+local onTimerComplete = nil
+local onTimerTick = nil
+
+function OnStart()
+    if isCountdown then
+        currentTime = targetTime
+    else
+        currentTime = 0
+    end
+    
+    UpdateDisplay()
+    self:Log("Timer initialized: " .. FormatTime(currentTime))
+end
+
+function OnUpdate(deltaTime)
+    if not isRunning or isPaused then
+        return
+    end
+    
+    if isCountdown then
+        currentTime = currentTime - deltaTime
+        
+        if currentTime <= 0 then
+            currentTime = 0
+            isRunning = false
+            OnTimerComplete()
+        end
+    else
+        currentTime = currentTime + deltaTime
+        
+        if currentTime >= targetTime then
+            currentTime = targetTime
+            isRunning = false
+            OnTimerComplete()
+        end
+    end
+    
+    UpdateDisplay()
+    
+    if onTimerTick then
+        onTimerTick(currentTime)
+    end
+end
+
+function OnInteract(userId)
+    if isRunning then
+        -- Pause/Resume
+        isPaused = not isPaused
+        self:Log(isPaused and "Timer paused" or "Timer resumed")
+    else
+        -- Start
+        StartTimer()
+    end
+end
+
+function StartTimer()
+    if isCountdown then
+        currentTime = targetTime
+    else
+        currentTime = 0
+    end
+    
+    isRunning = true
+    isPaused = false
+    self:Log("Timer started: " .. FormatTime(targetTime))
+end
+
+function StopTimer()
+    isRunning = false
+    isPaused = false
+    self:Log("Timer stopped at: " .. FormatTime(currentTime))
+end
+
+function ResetTimer()
+    isRunning = false
+    isPaused = false
+    
+    if isCountdown then
+        currentTime = targetTime
+    else
+        currentTime = 0
+    end
+    
+    UpdateDisplay()
+    self:Log("Timer reset")
+end
+
+function OnTimerComplete()
+    self:Log("Timer complete!")
+    
+    -- Visual feedback
+    self:SetColor(0, 1, 0, 1)  -- Green flash
+    
+    if onTimerComplete then
+        onTimerComplete()
+    end
+end
+
+function UpdateDisplay()
+    -- Update color based on time remaining (for countdown)
+    if isCountdown and targetTime > 0 then
+        local ratio = currentTime / targetTime
+        
+        if ratio > 0.5 then
+            self:SetColor(0, 1, 0, 1)  -- Green
+        elseif ratio > 0.25 then
+            self:SetColor(1, 1, 0, 1)  -- Yellow
+        else
+            self:SetColor(1, 0, 0, 1)  -- Red
+        end
+    end
+end
+
+function FormatTime(seconds)
+    local mins = math.floor(seconds / 60)
+    local secs = math.floor(seconds % 60)
+    return string.format("%02d:%02d", mins, secs)
+end
+
+function GetTimeRemaining()
+    if isCountdown then
+        return currentTime
+    else
+        return targetTime - currentTime
+    end
+end
+
+function GetTimeElapsed()
+    if isCountdown then
+        return targetTime - currentTime
+    else
+        return currentTime
+    end
+end
+
+function OnPropertyChanged(name, value)
+    if name == "targetTime" then
+        targetTime = value
+        ResetTimer()
+    elseif name == "isCountdown" then
+        isCountdown = value
+        ResetTimer()
+    end
+end
