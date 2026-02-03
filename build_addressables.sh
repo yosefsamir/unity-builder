@@ -21,6 +21,35 @@ PACKAGE_PATH="$1"  # Path to .unitypackage file
 ASSET_ID="$2"      # Asset ID (GUID)
 BUILD_TARGET="${3:-Windows}"  # Build target (Windows, Linux, Android, etc.)
 
+# Convert build target to Unity's expected format for command line
+get_unity_build_target() {
+    case "${1,,}" in  # Convert to lowercase for comparison
+        windows|standalonewindows|standalonewindows64|win64)
+            echo "Win64"
+            ;;
+        linux|linux64|standalonelinux|standalonelinux64)
+            echo "Linux64"
+            ;;
+        macos|osx|standaloneosx)
+            echo "OSXUniversal"
+            ;;
+        android)
+            echo "Android"
+            ;;
+        ios)
+            echo "iOS"
+            ;;
+        webgl)
+            echo "WebGL"
+            ;;
+        *)
+            echo "Win64"
+            ;;
+    esac
+}
+
+UNITY_BUILD_TARGET=$(get_unity_build_target "$BUILD_TARGET")
+
 # Log file
 LOG_FILE="$PROJECT_PATH/build.log"
 
@@ -33,6 +62,7 @@ echo "Project: $PROJECT_PATH"
 echo "Package: $PACKAGE_PATH"
 echo "Asset ID: $ASSET_ID"
 echo "Build Target: $BUILD_TARGET"
+echo "Unity Build Target: $UNITY_BUILD_TARGET"
 echo "Log File: $LOG_FILE"
 echo ""
 
@@ -78,10 +108,11 @@ echo ""
     -quit \
     -batchmode \
     -projectPath "$PROJECT_PATH" \
+    -buildTarget "$UNITY_BUILD_TARGET" \
     -executeMethod ContentConverter.Execute \
     -packagePath "$PACKAGE_PATH" \
     -assetId "$ASSET_ID" \
-    -buildTarget "$BUILD_TARGET" \
+    -targetPlatform "$BUILD_TARGET" \
     -logFile "$LOG_FILE"
 
 # ============================================

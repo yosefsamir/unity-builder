@@ -18,7 +18,8 @@ public class ContentConverter
             // Parse command-line arguments
             string packagePath = GetArg("-packagePath");
             string assetId = GetArg("-assetId");
-            string buildTargetStr = GetArg("-buildTarget");
+            // Use -targetPlatform to avoid conflict with Unity's built-in -buildTarget argument
+            string buildTargetStr = GetArg("-targetPlatform");
 
             Debug.Log($"Package Path: {packagePath}");
             Debug.Log($"Asset ID: {assetId}");
@@ -35,7 +36,7 @@ public class ContentConverter
                 throw new Exception("Asset ID is required");
             }
 
-            // Step 1: Import the Unity Package
+            #region Step 1: Import the Unity Package
             Debug.Log($"Step 1: Importing package from {packagePath}...");
             
             // Extract the .unitypackage (it's a tar.gz file)
@@ -86,8 +87,9 @@ public class ContentConverter
             
             AssetDatabase.Refresh(ImportAssetOptions.ForceUpdate | ImportAssetOptions.ForceSynchronousImport);
             Debug.Log("Package imported successfully.");
+            #endregion
 
-            // Step 2: Find and read metadata JSON from imported assets
+            #region Step 2: Find and read metadata JSON from imported assets
             Debug.Log($"Step 2: Looking for metadata JSON file: {assetId}_metadata.json...");
             
             // First try: Direct path search in Assets folder
@@ -134,8 +136,9 @@ public class ContentConverter
             Debug.Log($"Asset ID: {metadata.assetId}");
             Debug.Log($"Original Name: {metadata.originalName}");
             Debug.Log($"Display Name: {metadata.displayName}");
+            #endregion
 
-            // Step 3: Find the imported prefab using the assetId
+            #region Step 3: Find the imported prefab using the assetId
             Debug.Log($"Step 3: Finding prefab: {assetId}.prefab...");
             string[] prefabGuids = AssetDatabase.FindAssets($"{assetId} t:Prefab");
 
@@ -146,12 +149,14 @@ public class ContentConverter
 
             string prefabPath = AssetDatabase.GUIDToAssetPath(prefabGuids[0]);
             Debug.Log($"Found prefab at: {prefabPath}");
+            #endregion
 
-            // Step 3.5: Reconnect Lua scripts to ScenarioBridge components
+            #region Step 3.5: Reconnect Lua scripts to ScenarioBridge components
             Debug.Log("Step 3.5: Reconnecting Lua scripts to ScenarioBridge components...");
             ReconnectLuaScripts(prefabPath, expectedFolder, metadata);
+            #endregion
 
-            // Step 4: Setup Addressables
+            #region Step 4: Setup Addressables
             Debug.Log("Step 4: Setting up Addressables...");
             AddressableAssetSettings settings = AddressableAssetSettingsDefaultObject.Settings;
 
@@ -213,23 +218,44 @@ public class ContentConverter
             settings.SetDirty(AddressableAssetSettings.ModificationEvent.EntryModified, entry, true);
             AssetDatabase.SaveAssets();
             Debug.Log("Asset added to Addressables successfully.");
+            #endregion
 
-            // Step 5: Switch build target
+            #region Step 5: Switch build target
             Debug.Log($"Step 5: Switching to build target: {buildTargetStr}");
             BuildTarget buildTarget = ParseBuildTarget(buildTargetStr);
+            BuildTargetGroup buildTargetGroup = GetBuildTargetGroup(buildTarget);
+            
+            Debug.Log($"Current active build target: {EditorUserBuildSettings.activeBuildTarget}");
+            Debug.Log($"Requested build target: {buildTarget}");
+            Debug.Log($"Build target group: {buildTargetGroup}");
             
             if (EditorUserBuildSettings.activeBuildTarget != buildTarget)
             {
                 Debug.Log($"Switching build target from {EditorUserBuildSettings.activeBuildTarget} to {buildTarget}...");
-                EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.Standalone, buildTarget);
+                bool switchResult = EditorUserBuildSettings.SwitchActiveBuildTarget(buildTargetGroup, buildTarget);
+                Debug.Log($"SwitchActiveBuildTarget result: {switchResult}");
+                
+                if (!switchResult)
+                {
+                    Debug.LogWarning($"Failed to switch build target. Make sure the {buildTarget} build support module is installed.");
+                }
+                
+                // Verify the switch happened
+                Debug.Log($"Active build target after switch: {EditorUserBuildSettings.activeBuildTarget}");
             }
-
-            // Step 6: Build Addressables
+            else
+            {
+                Debug.Log($"Build target already set to {buildTarget}, no switch needed.");
+            }
+            #endregion
+            
+            #region Step 6: Build Addressables
             Debug.Log("Step 6: Building Addressable content...");
             AddressableAssetSettings.BuildPlayerContent();
             Debug.Log("Addressable build completed successfully.");
+            #endregion
 
-            // Step 7: Copy bundle files from build target folder to output folder
+            #region  Step 7: Copy bundle files from build target folder to output folder
             Debug.Log("Step 7: Copying bundle files to output folder...");
             string outputFolder = Path.Combine(Application.dataPath, "../ServerData", assetId);
             
@@ -331,8 +357,9 @@ public class ContentConverter
             }
             
             Debug.Log($"Output folder: {outputFolder}");
-            
-            // Step 8: Clean up for next build
+            #endregion
+
+            #region Step 8: Clean up for next build
             Debug.Log("Step 8: Cleaning up for next build...");
             
             // Remove the imported asset folder
@@ -397,6 +424,7 @@ public class ContentConverter
             
             Debug.Log($"=== ContentConverter: Finished Successfully ===");
             Debug.Log($"Bundle output: {outputFolder}");
+            #endregion
         }
         catch (Exception ex)
         {
@@ -524,6 +552,27 @@ public class ContentConverter
                 return "WebGL";
             default:
                 return target.ToString();
+        }
+    }
+
+    private static BuildTargetGroup GetBuildTargetGroup(BuildTarget target)
+    {
+        // Returns the correct BuildTargetGroup for the given BuildTarget
+        switch (target)
+        {
+            case BuildTarget.StandaloneWindows64:
+            case BuildTarget.StandaloneWindows:
+            case BuildTarget.StandaloneLinux64:
+            case BuildTarget.StandaloneOSX:
+                return BuildTargetGroup.Standalone;
+            case BuildTarget.Android:
+                return BuildTargetGroup.Android;
+            case BuildTarget.iOS:
+                return BuildTargetGroup.iOS;
+            case BuildTarget.WebGL:
+                return BuildTargetGroup.WebGL;
+            default:
+                return BuildTargetGroup.Standalone;
         }
     }
 
